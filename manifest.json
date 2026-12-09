@@ -1,0 +1,11 @@
+{
+    "display_name": "Stagehand",
+    "loading_order": 110,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "you",
+    "version": "0.1.0",
+    "auto_update": false
+}
