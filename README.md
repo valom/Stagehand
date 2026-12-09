@@ -38,6 +38,13 @@ in SillyTavern's `config.yaml`.
 **House Style** (tab 03) holds per-type instructions (cards, lorebook entries, preset prompts, personas, notes, summaries)
 that are sent with every request, plus a free "anything else" box.
 
+**Custom blocks** (same tab) are your own instruction blocks, as many as you like. Each has a name, a text, an on/off switch and a scope:
+- *Always*: sent with every request.
+- *Only with one card open*: sent only while that card is the open chat (not in group chats). Use it for things like "how to write my messages for this one card".
+- *When a situation applies*: always sent, labelled with the situation you describe ("when writing a first message for a fantasy card"). Stagehand decides whether it fits, so this one is judged by the model, not enforced.
+
+Blocks are saved in SillyTavern's settings and shown with an approximate token count; they cost tokens on every request while active.
+
 ## Safety model
 
 - You said it has full access, so it does. Approvals default to "ask before deleting things"; Setup can ask before every change.

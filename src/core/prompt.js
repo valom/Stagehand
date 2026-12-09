@@ -1,14 +1,15 @@
 // Stagehand: the system prompt. Built fresh every turn so the environment snapshot is never stale.
 
-import { styleBlock } from './styles.js';
+import { styleBlock, customBlocksText } from './styles.js';
 
 /**
  * @param {object} o
  * @param {object} o.env  snapshot from the host: {date, character, group, chatId, messageCount, persona, preset, bannotes, lorebooks}
  * @param {object} o.styles normalized house styles
+ * @param {object[]} [o.blocks] the user's custom prompt blocks
  * @param {string} [o.extra] free-form standing instructions from the user's settings
  */
-export function buildSystemPrompt({ env = {}, styles, extra = '' }) {
+export function buildSystemPrompt({ env = {}, styles, blocks = [], extra = '' }) {
     const lines = [];
     lines.push(
         'You are Stagehand, an assistant that lives inside the user\'s own SillyTavern and works through tools. ' +
@@ -39,6 +40,8 @@ export function buildSystemPrompt({ env = {}, styles, extra = '' }) {
 
     const style = styleBlock(styles);
     if (style) lines.push(style);
+    const custom = customBlocksText(blocks, env);
+    if (custom) lines.push(custom);
     if (extra?.trim()) lines.push(`STANDING INSTRUCTIONS FROM THE USER\n${extra.trim()}`);
     return lines.join('\n\n');
 }

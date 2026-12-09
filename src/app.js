@@ -5,7 +5,7 @@ import { uid, deepClone, debounce, isAbort } from './core/util.js';
 import { Journal } from './core/journal.js';
 import { Agent, ToolRegistry, DEFAULT_BEHAVIOR, RISK } from './core/agent.js';
 import { chat as llmChat, DEFAULT_CONNECTION, testConnection, estimateCost } from './core/llm.js';
-import { DEFAULT_STYLES, normalizeStyles } from './core/styles.js';
+import { DEFAULT_STYLES, normalizeStyles, normalizeBlocks } from './core/styles.js';
 import { buildSystemPrompt } from './core/prompt.js';
 import { ctx } from './host/st.js';
 import { idbStore } from './host/idb.js';
@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     connection: { ...DEFAULT_CONNECTION },
     behavior: { approval: DEFAULT_BEHAVIOR.approval, maxSteps: DEFAULT_BEHAVIOR.maxSteps },
     styles: normalizeStyles({}),
+    blocks: [],
     standing: '',
     pricing: { input: 0, cached: 0, output: 0 },
     ui: { theme: 'paper', width: 480, open: false, tab: 'book', hotkey: 'Alt+A', showReasoning: false },
@@ -34,6 +35,7 @@ export function loadSettings(raw) {
         Object.assign(s.pricing, raw.pricing ?? {});
         Object.assign(s.ui, raw.ui ?? {});
         s.styles = normalizeStyles(raw.styles);
+        s.blocks = normalizeBlocks(raw.blocks);
         if (typeof raw.standing === 'string') s.standing = raw.standing.slice(0, 8000);
     }
     return s;
@@ -172,7 +174,7 @@ export class App {
         const turnId = uid();
         this.running = { abort, turnId };
         this.#emit({ type: 'busy', busy: true });
-        const system = buildSystemPrompt({ env: environmentSnapshot(), styles: this.settings.styles, extra: this.settings.standing });
+        const system = buildSystemPrompt({ env: environmentSnapshot(), styles: this.settings.styles, blocks: this.settings.blocks, extra: this.settings.standing });
         try {
             const res = await this.agent.runTurn({
                 sessionId: s.id, turnId, system, history: s.messages, user, signal: abort.signal,

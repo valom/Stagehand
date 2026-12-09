@@ -128,3 +128,55 @@ test('fetchModels hits {base}/models and reports failures', async () => {
     await assert.rejects(fetchModels('https://h', { fetchImpl: async () => ({ ok: false, status: 503 }) }), /503/);
     await assert.rejects(fetchModels('https://h', { fetchImpl: async () => ({ ok: true, json: async () => ({ data: [] }) }) }), /no models/);
 });
+
+// ---------------------------------------------------------------- custom blocks
+import { normalizeBlocks, newBlock, blockActive, customBlocksText } from '../src/core/styles.js';
+
+test('custom blocks: unlimited count, junk dropped, ids unique, fields clamped', () => {
+    const many = Array.from({ length: 150 }, (_, i) => ({ id: `x${i}`, title: `t${i}`, text: 'a' }));
+    assert.equal(normalizeBlocks(many).length, 150);
+    const out = normalizeBlocks([null, 5, { id: 'a', text: 'x'.repeat(9000), scope: 'bogus' }, { id: 'a', text: 'dup' }]);
+    assert.equal(out.length, 2);
+    assert.notEqual(out[0].id, out[1].id);
+    assert.equal(out[0].text.length, 8000);
+    assert.equal(out[0].scope, 'always');
+    assert.deepEqual(normalizeBlocks('nope'), []);
+});
+
+test('card-scoped blocks apply only while that exact card is open, never in groups', () => {
+    const b = newBlock({ scope: 'card', avatar: 'nava.png', avatarName: 'Nava', text: 'Write short messages.' });
+    assert.equal(blockActive(b, { character: { avatar: 'nava.png' } }), true);
+    assert.equal(blockActive(b, { character: { avatar: 'other.png' } }), false);
+    assert.equal(blockActive(b, { character: { avatar: 'nava.png' }, group: 'G' }), false);
+    assert.equal(blockActive(b, {}), false);
+    assert.equal(blockActive(newBlock({ scope: 'card', text: 'x' }), { character: { avatar: '' } }), false, 'unbound card block is inert');
+    assert.equal(blockActive({ ...b, enabled: false }, { character: { avatar: 'nava.png' } }), false);
+    assert.equal(blockActive({ ...b, text: '  ' }, { character: { avatar: 'nava.png' } }), false);
+});
+
+test('customBlocksText labels scopes and is empty when nothing applies', () => {
+    const blocks = [
+        newBlock({ title: 'Voice', text: 'Present tense.' }),
+        newBlock({ title: 'Nava msgs', scope: 'card', avatar: 'nava.png', avatarName: 'Nava', text: 'Two sentences max.' }),
+        newBlock({ title: 'Fantasy', scope: 'when', when: 'writing a fantasy first message', text: 'Use archaic diction.' }),
+    ];
+    const withNava = customBlocksText(blocks, { character: { avatar: 'nava.png' } });
+    assert.match(withNava, /\[Voice\]\nPresent tense\./);
+    assert.match(withNava, /\[Nava msgs\] \(active: Nava is open\)\nTwo sentences max\./);
+    assert.match(withNava, /\[Fantasy\] \(use only when: writing a fantasy first message\)/);
+    const without = customBlocksText(blocks, { character: { avatar: 'z.png' } });
+    assert.doesNotMatch(without, /Two sentences max/);
+    assert.equal(customBlocksText([newBlock({ enabled: false, text: 'x' })], {}), '');
+    assert.equal(customBlocksText([], {}), '');
+});
+
+test('blocks reach the system prompt and survive loadSettings', () => {
+    const blocks = [newBlock({ title: 'Mine', text: 'Never use ellipses.' })];
+    const p = buildSystemPrompt({ env: {}, styles: normalizeStyles({}), blocks });
+    assert.match(p, /CUSTOM BLOCKS[\s\S]*Never use ellipses\./);
+    assert.doesNotMatch(buildSystemPrompt({ env: {}, styles: normalizeStyles({}) }), /CUSTOM BLOCKS/);
+    const s = loadSettings({ blocks });
+    assert.equal(s.blocks.length, 1);
+    assert.equal(s.blocks[0].text, 'Never use ellipses.');
+    assert.deepEqual(loadSettings({}).blocks, []);
+});

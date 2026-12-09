@@ -205,6 +205,12 @@
 .sh-testout.is-ok { border-color: var(--go); background: var(--add); }
 .sh-testout.is-bad { border-color: var(--bad); background: var(--del); }
 
+.sh-subhead { font: 700 20px var(--face-label); letter-spacing: .14em; text-transform: uppercase; margin: 22px 0 6px; padding-top: 12px; border-top: 3px double var(--rule); }
+.sh-blocklist { display: flex; flex-direction: column; margin-bottom: 8px; }
+.sh-mono { font-family: var(--face-mono); font-size: 12px; }
+.sh-block .sh-actions { justify-content: flex-end; }
+.sh-block .sh-actions .sh-mono { margin-right: auto; }
+
 /* files */
 .sh-drop { display: flex; flex-direction: column; gap: 2px; align-items: center; padding: 22px 12px; border: 3px dashed var(--rule); cursor: pointer; text-align: center; margin-bottom: 12px; background: var(--bg3); }
 .sh-drop b { font: 700 18px var(--face-label); letter-spacing: .14em; text-transform: uppercase; }
